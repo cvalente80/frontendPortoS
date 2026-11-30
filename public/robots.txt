@@ -1,5 +1,5 @@
-# robots.txt for Ansião Seguros
+# robots.txt
 User-agent: *
 Allow: /
 
-Sitemap: https://ansiaoseguros.pt/sitemap.xml
+Sitemap: __SITE_URL__/sitemap.xml

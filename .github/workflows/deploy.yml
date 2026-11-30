@@ -57,12 +57,13 @@ jobs:
           chmod +x scripts/update-seo-meta.sh
           ./scripts/update-seo-meta.sh dist/index.html
 
-      - name: Update sitemap domain
+      - name: Update sitemap and robots domain
         env:
           SITE_URL: ${{ vars.SITE_URL }}
+          CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
         run: |
           chmod +x scripts/update-sitemap-domain.sh
-          ./scripts/update-sitemap-domain.sh dist/sitemap.xml
+          ./scripts/update-sitemap-domain.sh dist/sitemap.xml dist/robots.txt
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
