@@ -22,7 +22,9 @@
   <url><loc>__SITE_URL__/pt/simulacao-condominio</loc></url>
   <url><loc>__SITE_URL__/pt/kristin</loc></url>
   <url><loc>__SITE_URL__/pt/kristin-guia</loc></url>
+  <url><loc>__SITE_URL__/pt/povoa-auto</loc></url>
   <url><loc>__SITE_URL__/pt/noticias</loc></url>
+  <url><loc>__SITE_URL__/pt/agenda</loc></url>
 
   <!-- English (paths mirror Portuguese slugs) -->
   <url><loc>__SITE_URL__/en</loc></url>
@@ -46,5 +48,7 @@
   <url><loc>__SITE_URL__/en/simulacao-condominio</loc></url>
   <url><loc>__SITE_URL__/en/kristin</loc></url>
   <url><loc>__SITE_URL__/en/kristin-guia</loc></url>
+  <url><loc>__SITE_URL__/en/povoa-auto</loc></url>
   <url><loc>__SITE_URL__/en/noticias</loc></url>
+  <url><loc>__SITE_URL__/en/agenda</loc></url>
 </urlset>

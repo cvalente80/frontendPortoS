@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
-  Prerender static HTML entrypoints for social crawlers (Facebook, etc.).
-  GitHub Pages serves these route-specific index.html files directly.
+  Create a real HTML entrypoint for every public SPA route.
+  GitHub Pages serves these files with HTTP 200 instead of falling back to 404.html.
 
   Usage:
     SITE_URL=https://ansiaoseguros.pt node scripts/prerender-kristina-og.mjs
@@ -30,6 +30,7 @@ function brandNameForHost(hostname) {
   if (host.includes('povoaseg') || host.includes('povoa')) return 'Póvoa Seguros';
   if (host.includes('lisboaseg') || host.includes('lisboa')) return 'Lisboa Seguros';
   if (host.includes('portoseg') || host.includes('porto')) return 'Porto Seguros';
+  if (host.includes('vlxinsurance') || host.includes('vlx') || host.includes('vfx')) return 'VFX Seguros';
   return 'Ansião Seguros';
 }
 
@@ -37,67 +38,89 @@ let brandName = 'Ansião Seguros';
 try {
   brandName = brandNameForHost(new URL(siteUrl).hostname);
 } catch {
-  // keep default
+  // Keep the default for invalid local SITE_URL values.
 }
 
-const ogImagePath = '/imagens/insurance-background.jpg';
-const ogImageAbs = `${siteUrl}${ogImagePath}`;
+const ogImageAbs = `${siteUrl}/imagens/insurance-background.jpg`;
 
-const routes = [
-  {
-    outDir: 'pt/kristin',
+const publicRoutes = [
+  '',
+  'produtos',
+  'contato',
+  'politica-rgpd',
+  'produto-auto',
+  'produto-vida',
+  'produto-saude',
+  'produto-habitacao',
+  'produto-frota',
+  'produto-acidentes-trabalho',
+  'produto-responsabilidade-civil-profissional',
+  'produto-multirriscos-empresarial',
+  'produto-condominio',
+  'simulacao-auto',
+  'simulacao-vida',
+  'simulacao-saude',
+  'simulacao-habitacao',
+  'simulacao-rc-profissional',
+  'simulacao-condominio',
+  'kristin',
+  'kristin-guia',
+  'povoa-auto',
+  'noticias',
+  'agenda',
+];
+
+const metadataByPath = {
+  '/pt/kristin': {
     title: `${brandName} | Depressão Kristin — Multirriscos Habitação`,
-    description:
-      'Apoio rápido, orientação e simulação de Multirriscos Habitação para reforçar a proteção do seu lar.',
-    canonical: `${siteUrl}/pt/kristin`,
-    locale: 'pt_PT',
-    localeAlt: 'en_GB'
+    description: 'Apoio rápido, orientação e simulação de Multirriscos Habitação para reforçar a proteção do seu lar.',
   },
-  {
-    outDir: 'pt/kristin-guia',
+  '/pt/kristin-guia': {
     title: `${brandName} | Guia pós-tempestade — Depressão Kristin`,
-    description:
-      'Checklist rápido para agir após danos e preparar o contacto com a seguradora.',
-    canonical: `${siteUrl}/pt/kristin-guia`,
-    locale: 'pt_PT',
-    localeAlt: 'en_GB'
+    description: 'Checklist rápido para agir após danos e preparar o contacto com a seguradora.',
   },
-  {
-    outDir: 'en/kristin',
+  '/en/kristin': {
     title: `${brandName} | Storm Kristin — Home Insurance`,
-    description:
-      'Fast support, guidance and a home insurance quote to strengthen protection for your home.',
-    canonical: `${siteUrl}/en/kristin`,
-    locale: 'en_GB',
-    localeAlt: 'pt_PT'
+    description: 'Fast support, guidance and a home insurance quote to strengthen protection for your home.',
   },
-  {
-    outDir: 'en/kristin-guia',
+  '/en/kristin-guia': {
     title: `${brandName} | Post-storm guide — Storm Kristin`,
     description: 'Quick checklist to act after damage and prepare your insurer contact.',
-    canonical: `${siteUrl}/en/kristin-guia`,
-    locale: 'en_GB',
-    localeAlt: 'pt_PT'
   },
-  {
-    outDir: 'pt/povoa-auto',
+  '/pt/povoa-auto': {
     title: 'Póvoa Seguros | Seguro Automóvel com descontos extra',
-    description:
-      'Peça a sua simulação de seguro automóvel em Póvoa de Santa Iria com descontos por experiência, vantagens para bons condutores e resposta rápida.',
-    canonical: `${siteUrl}/pt/povoa-auto`,
-    locale: 'pt_PT',
-    localeAlt: 'en_GB'
+    description: 'Peça a sua simulação de seguro automóvel em Póvoa de Santa Iria com descontos por experiência, vantagens para bons condutores e resposta rápida.',
   },
-  {
-    outDir: 'en/povoa-auto',
+  '/en/povoa-auto': {
     title: 'Póvoa Seguros | Car insurance with extra savings',
-    description:
-      'Request your car insurance quote in Póvoa de Santa Iria with experience-based discounts, benefits for careful drivers and a fast response.',
-    canonical: `${siteUrl}/en/povoa-auto`,
-    locale: 'en_GB',
-    localeAlt: 'pt_PT'
-  }
-];
+    description: 'Request your car insurance quote in Póvoa de Santa Iria with experience-based discounts, benefits for careful drivers and a fast response.',
+  },
+};
+
+function humanizeSlug(slug) {
+  return slug
+    .replace(/-/g, ' ')
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function metadataFor(routePath) {
+  const custom = metadataByPath[routePath];
+  if (custom) return custom;
+
+  const isEnglish = routePath.startsWith('/en');
+  const slug = routePath.split('/').filter(Boolean).slice(1).join('/');
+  const pageName = slug ? humanizeSlug(slug) : (isEnglish ? 'Insurance' : 'Seguros');
+
+  return isEnglish
+    ? {
+        title: `${brandName} | ${pageName}`,
+        description: `${brandName} — car, life, health, home and business insurance with personalised quotes.`,
+      }
+    : {
+        title: `${brandName} | ${pageName}`,
+        description: `${brandName} — Seguros Auto, Vida, Saúde, Habitação e soluções empresariais com propostas personalizadas.`,
+      };
+}
 
 function escapeHtml(str) {
   return String(str)
@@ -133,9 +156,52 @@ function injectOrReplaceTitle(html, title) {
   return html.replace(/<\/head>/i, `  <title>${escapeHtml(title)}</title>\n</head>`);
 }
 
+function injectHreflang(html, hrefs) {
+  const withoutOldAlternates = html.replace(
+    /<link\s+rel="alternate"\s+hreflang="[^"]+"\s+href="[^"]*"\s*\/?>\s*/gi,
+    ''
+  );
+  const tags = [
+    `<link rel="alternate" hreflang="pt-PT" href="${escapeHtml(hrefs.pt)}" />`,
+    `<link rel="alternate" hreflang="en-GB" href="${escapeHtml(hrefs.en)}" />`,
+    `<link rel="alternate" hreflang="x-default" href="${escapeHtml(hrefs.pt)}" />`,
+  ].join('\n  ');
+  return withoutOldAlternates.replace(/<\/head>/i, `  ${tags}\n</head>`);
+}
+
 function absolutizeBaseUrlPlaceholders(html) {
-  // Convert %BASE_URL%... placeholders to absolute URLs for crawlers.
   return html.replaceAll('%BASE_URL%', `${siteUrl}/`);
+}
+
+function renderRouteHtml(baseHtml, routePath) {
+  const metadata = metadataFor(routePath);
+  const canonical = `${siteUrl}${routePath}`;
+  const suffix = routePath.replace(/^\/(?:pt|en)/, '');
+  const locale = routePath.startsWith('/en') ? 'en_GB' : 'pt_PT';
+  const localeAlt = locale === 'pt_PT' ? 'en_GB' : 'pt_PT';
+  let html = absolutizeBaseUrlPlaceholders(baseHtml);
+
+  html = injectOrReplaceTitle(html, metadata.title);
+  html = injectOrReplaceMeta(html, 'description', metadata.description);
+  html = injectOrReplaceMeta(html, 'og:site_name', brandName, true);
+  html = injectOrReplaceMeta(html, 'og:type', 'website', true);
+  html = injectOrReplaceMeta(html, 'og:url', canonical, true);
+  html = injectOrReplaceMeta(html, 'og:title', metadata.title, true);
+  html = injectOrReplaceMeta(html, 'og:description', metadata.description, true);
+  html = injectOrReplaceMeta(html, 'og:image', ogImageAbs, true);
+  html = injectOrReplaceMeta(html, 'og:locale', locale, true);
+  html = injectOrReplaceMeta(html, 'og:locale:alternate', localeAlt, true);
+  html = injectOrReplaceMeta(html, 'twitter:card', 'summary_large_image');
+  html = injectOrReplaceMeta(html, 'twitter:title', metadata.title);
+  html = injectOrReplaceMeta(html, 'twitter:description', metadata.description);
+  html = injectOrReplaceMeta(html, 'twitter:image', ogImageAbs);
+  html = injectOrReplaceCanonical(html, canonical);
+  html = injectHreflang(html, {
+    pt: `${siteUrl}/pt${suffix}`,
+    en: `${siteUrl}/en${suffix}`,
+  });
+
+  return html;
 }
 
 async function main() {
@@ -144,42 +210,26 @@ async function main() {
   try {
     baseHtml = await fs.readFile(baseIndexPath, 'utf8');
   } catch {
-    console.error(`prerender-kristina-og: missing ${baseIndexPath}. Run build first.`);
+    console.error(`prerender-routes: missing ${baseIndexPath}. Run build first.`);
     process.exit(1);
   }
 
-  for (const r of routes) {
-    let html = baseHtml;
-    html = absolutizeBaseUrlPlaceholders(html);
-
-    html = injectOrReplaceTitle(html, r.title);
-    html = injectOrReplaceMeta(html, 'description', r.description, false);
-
-    // Open Graph
-    html = injectOrReplaceMeta(html, 'og:site_name', brandName, true);
-    html = injectOrReplaceMeta(html, 'og:type', 'website', true);
-    html = injectOrReplaceMeta(html, 'og:url', r.canonical, true);
-    html = injectOrReplaceMeta(html, 'og:title', r.title, true);
-    html = injectOrReplaceMeta(html, 'og:description', r.description, true);
-    html = injectOrReplaceMeta(html, 'og:image', ogImageAbs, true);
-    html = injectOrReplaceMeta(html, 'og:locale', r.locale, true);
-    html = injectOrReplaceMeta(html, 'og:locale:alternate', r.localeAlt, true);
-
-    // Twitter
-    html = injectOrReplaceMeta(html, 'twitter:card', 'summary_large_image', false);
-    html = injectOrReplaceMeta(html, 'twitter:title', r.title, false);
-    html = injectOrReplaceMeta(html, 'twitter:description', r.description, false);
-    html = injectOrReplaceMeta(html, 'twitter:image', ogImageAbs, false);
-
-    // Canonical
-    html = injectOrReplaceCanonical(html, r.canonical);
-
-    const outPath = path.join(distDir, r.outDir, 'index.html');
-    await fs.mkdir(path.dirname(outPath), { recursive: true });
-    await fs.writeFile(outPath, html, 'utf8');
+  const languages = ['pt', 'en'];
+  const routePaths = [];
+  for (const language of languages) {
+    for (const route of publicRoutes) {
+      routePaths.push(route ? `/${language}/${route}` : `/${language}`);
+    }
   }
 
-  console.log(`prerender-kristina-og: wrote ${routes.length} HTML entrypoints (SITE_URL=${siteUrl})`);
+  for (const routePath of routePaths) {
+    const relativePath = routePath.replace(/^\//, '');
+    const outPath = path.join(distDir, relativePath, 'index.html');
+    await fs.mkdir(path.dirname(outPath), { recursive: true });
+    await fs.writeFile(outPath, renderRouteHtml(baseHtml, routePath), 'utf8');
+  }
+
+  console.log(`prerender-routes: wrote ${routePaths.length} HTML entrypoints (SITE_URL=${siteUrl})`);
 }
 
 main();
