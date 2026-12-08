@@ -56,6 +56,11 @@ function upsertLink(rel: string, href: string | undefined) {
   el.setAttribute('href', href);
 }
 
+function withTrailingSlash(pathname: string): string {
+  if (pathname === '/') return pathname;
+  return pathname.endsWith('/') ? pathname : `${pathname}/`;
+}
+
 export default function Seo({ title, description, image, canonicalPath, noIndex, structuredData }: SeoProps) {
   useEffect(() => {
     // language
@@ -121,7 +126,7 @@ export default function Seo({ title, description, image, canonicalPath, noIndex,
     const url = (() => {
       if (!base) return undefined;
       if (canonicalPath) {
-        const path = canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`;
+        const path = withTrailingSlash(canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`);
         return `${base}${path}`;
       }
       return typeof window !== 'undefined' ? `${base}${window.location.pathname}${window.location.search}` : undefined;
@@ -139,8 +144,8 @@ export default function Seo({ title, description, image, canonicalPath, noIndex,
       const suffix = (maybeLang === 'pt' || maybeLang === 'en') ? `/${segs.slice(1).join('/')}` : `/${segs.join('/')}`;
       const normalizedSuffix = suffix === '/' ? '' : suffix;
       return {
-        altPt: `${base}/pt${normalizedSuffix}`,
-        altEn: `${base}/en${normalizedSuffix}`,
+        altPt: `${base}${withTrailingSlash(`/pt${normalizedSuffix}`)}`,
+        altEn: `${base}${withTrailingSlash(`/en${normalizedSuffix}`)}`,
       };
     })();
 
@@ -211,12 +216,7 @@ export default function Seo({ title, description, image, canonicalPath, noIndex,
           "@type": "WebSite",
           name: brandName,
           url: base,
-          inLanguage: lang === 'en' ? 'en-GB' : 'pt-PT',
-          potentialAction: {
-            "@type": "SearchAction",
-            target: `${base}/?q={search_term_string}`,
-            "query-input": "required name=search_term_string"
-          }
+          inLanguage: lang === 'en' ? 'en-GB' : 'pt-PT'
         }
       );
     }

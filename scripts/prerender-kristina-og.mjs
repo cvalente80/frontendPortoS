@@ -97,6 +97,17 @@ const metadataByPath = {
   },
 };
 
+const aliasRoutes = {
+  '/pt/kristina': '/pt/kristin/',
+  '/pt/kristina-guia': '/pt/kristin-guia/',
+  '/en/kristina': '/en/kristin/',
+  '/en/kristina-guia': '/en/kristin-guia/',
+};
+
+function withTrailingSlash(routePath) {
+  return routePath.endsWith('/') ? routePath : `${routePath}/`;
+}
+
 function humanizeSlug(slug) {
   return slug
     .replace(/-/g, ' ')
@@ -174,8 +185,10 @@ function absolutizeBaseUrlPlaceholders(html) {
 }
 
 function renderRouteHtml(baseHtml, routePath) {
-  const metadata = metadataFor(routePath);
-  const canonical = `${siteUrl}${routePath}`;
+  const aliasTarget = aliasRoutes[routePath];
+  const canonicalPath = aliasTarget || withTrailingSlash(routePath);
+  const metadata = metadataFor(aliasTarget ? aliasTarget.replace(/\/$/, '') : routePath);
+  const canonical = `${siteUrl}${canonicalPath}`;
   const suffix = routePath.replace(/^\/(?:pt|en)/, '');
   const locale = routePath.startsWith('/en') ? 'en_GB' : 'pt_PT';
   const localeAlt = locale === 'pt_PT' ? 'en_GB' : 'pt_PT';
@@ -195,10 +208,17 @@ function renderRouteHtml(baseHtml, routePath) {
   html = injectOrReplaceMeta(html, 'twitter:title', metadata.title);
   html = injectOrReplaceMeta(html, 'twitter:description', metadata.description);
   html = injectOrReplaceMeta(html, 'twitter:image', ogImageAbs);
+  if (aliasTarget) {
+    html = injectOrReplaceMeta(html, 'robots', 'noindex,follow');
+    html = html.replace(
+      /<\/head>/i,
+      `  <meta http-equiv="refresh" content="0;url=${escapeHtml(canonical)}" />\n  <script>location.replace(${JSON.stringify(canonical)});</script>\n</head>`
+    );
+  }
   html = injectOrReplaceCanonical(html, canonical);
   html = injectHreflang(html, {
-    pt: `${siteUrl}/pt${suffix}`,
-    en: `${siteUrl}/en${suffix}`,
+    pt: `${siteUrl}${withTrailingSlash(`/pt${suffix}`)}`,
+    en: `${siteUrl}${withTrailingSlash(`/en${suffix}`)}`,
   });
 
   return html;
@@ -229,7 +249,15 @@ async function main() {
     await fs.writeFile(outPath, renderRouteHtml(baseHtml, routePath), 'utf8');
   }
 
-  console.log(`prerender-routes: wrote ${routePaths.length} HTML entrypoints (SITE_URL=${siteUrl})`);
+  const aliases = Object.keys(aliasRoutes);
+  for (const routePath of aliases) {
+    const relativePath = routePath.replace(/^\//, '');
+    const outPath = path.join(distDir, relativePath, 'index.html');
+    await fs.mkdir(path.dirname(outPath), { recursive: true });
+    await fs.writeFile(outPath, renderRouteHtml(baseHtml, routePath), 'utf8');
+  }
+
+  console.log(`prerender-routes: wrote ${routePaths.length + aliases.length} HTML entrypoints (SITE_URL=${siteUrl})`);
 }
 
 main();
